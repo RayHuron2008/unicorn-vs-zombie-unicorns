@@ -1581,7 +1581,7 @@ if (
   typedLevelCode !== "RNBW1" &&
   typedLevelCode !== "GRV2" &&
     typedLevelCode !== "HALO4" &&
-    typedLevelCode !== "TOY11" &&
+    typedLevelCode !== "SKY12" && typedLevelCode !== "MOON13" && typedLevelCode !== "TOY11" &&
     typedLevelCode !== "LAKE9" &&
     typedLevelCode !== "ICE10" &&
     typedLevelCode !== "LAVA8" &&
@@ -1596,7 +1596,7 @@ if (
 }
 
 window.__uvzuCurrentLevelCode =
-    typedLevelCode === "TOY11" ? "TOY11" :
+    ["SKY12","MOON13"].includes(typedLevelCode) ? typedLevelCode : typedLevelCode === "TOY11" ? "TOY11" :
     typedLevelCode === "HALO4" ? "HALO4" :
     typedLevelCode === "ICE10" ? "ICE10" :
     typedLevelCode === "LAKE9" ? "LAKE9" :
