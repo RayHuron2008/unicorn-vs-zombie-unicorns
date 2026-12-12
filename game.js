@@ -1504,7 +1504,7 @@ window.__uvzuLevelTheme =
         <div id="levelCodeArea" style="display:none;">
           <input
             id="singleLevelCodeInput"
-            maxlength="5"
+            maxlength="6"
             placeholder="ENTER CODE"
             autocomplete="off"
             autocapitalize="characters"
@@ -1549,7 +1549,7 @@ window.__uvzuLevelTheme =
     });
 
     singleLevelCodeInput.addEventListener("input", () => {
-      cleanCodeInput(singleLevelCodeInput, 5, false);
+      cleanCodeInput(singleLevelCodeInput, 6, false);
     });
 
    playBtn.addEventListener("click", () => {
