@@ -2811,6 +2811,7 @@ for (let i = 0; i < tombMane.length; i++) {
   ctx.fillRect(-13, 10, 8, 15);
   ctx.fillRect(5, 10, 8, 15);
 
+  if (player.headTimer > 0) ctx.translate(0, 4);
   // head lower than body so it clearly reads "down"
   ctx.fillStyle = "#ff8fc7";
   ctx.fillRect(-15, 9, 30, 19);
@@ -2837,7 +2838,7 @@ ctx.fillRect(2, 30, 6, 7);
 ctx.fillStyle = "#ffe36b";
 ctx.beginPath();
 ctx.moveTo(-5, 12);
-ctx.lineTo(0, -10);
+ctx.lineTo(0, player.headTimer > 0 ? 43 : -10);
 ctx.lineTo(5, 12);
 ctx.closePath();
 ctx.fill();
@@ -2865,6 +2866,7 @@ ctx.fill();
             ctx.fillStyle = "#ff75b9";
             ctx.fillRect(-17, -12, 34, 25);
 
+            if (player.headTimer > 0) ctx.translate(0, -4);
             // back of head
             ctx.fillStyle = "#ff8fc7";
             ctx.fillRect(-14, -29, 28, 19);
@@ -2883,6 +2885,7 @@ ctx.fill();
             ctx.closePath();
             ctx.fill();
 
+            if (player.headTimer > 0) ctx.translate(0, 4);
             // rainbow mane down the back
            for (let i = 0; i < tombMane.length; i++) {
   ctx.fillStyle = tombMane[i];
@@ -4796,7 +4799,7 @@ if (state.mode === "approach" || state.mode === "talk" || state.mode === "cheer"
       code = replaceFunction(
         code,
         "drawUnicorn",
-`  function drawUnicorn(x, y, face, zombie = false, ray = false, giant = false) {
+`  function drawUnicorn(x, y, face, zombie = false, ray = false, giant = false, dip = 0) {
     const s = giant ? 1.28 : 1;
 
     ctx.save();
@@ -4839,6 +4842,16 @@ if (state.mode === "approach" || state.mode === "talk" || state.mode === "cheer"
 
     ctx.fillStyle = body;
     ctx.fillRect(14, -40, 12, 15);
+    // Pivot only the head around the base of the neck.
+    const lowerHead = () => {
+      ctx.save();
+      if (dip && !zombie) {
+        ctx.translate(20 + 3*dip, -32 + 3*dip);
+        ctx.rotate(.66*dip);
+        ctx.translate(-20, 32);
+      }
+    };
+    lowerHead();
 
     ctx.fillStyle = body;
     ctx.fillRect(22, -50, 30, 22);
@@ -4866,6 +4879,7 @@ if (state.mode === "approach" || state.mode === "talk" || state.mode === "cheer"
     ctx.lineTo(42, -64);
     ctx.stroke();
 
+    ctx.restore();
     const mane = zombie
       ? ["#18482d", "#27663d", "#44bf67"]
       : ["#ff4f72", "#ff9b43", "#ffe661", "#62eb66", "#62d7ff", "#aa6fff"];
@@ -4894,6 +4908,7 @@ if (state.mode === "approach" || state.mode === "talk" || state.mode === "cheer"
       ctx.fillRect(19, -42, 2, 4);
     }
 
+    lowerHead();
     if (zombie) {
       ctx.fillStyle = "#ff2626";
       ctx.fillRect(38, -44, 4, 4);
@@ -4915,6 +4930,7 @@ if (state.mode === "approach" || state.mode === "talk" || state.mode === "cheer"
       ctx.fillRect(49, -31, 7, 6);
     }
 
+    ctx.restore();
     ctx.restore();
   }`
       );
@@ -6565,7 +6581,11 @@ code = window.__uvzuInstallDowntown(code);
     }
   }`);
 
-     // Match ICE10's five-pixel headbutt pose in every other player renderer.
+     // ICE10 uses local coordinates when riding the dragon.
+     code = code.replace(
+       "drawUnicorn(x+(p.headTimer>0?(p.face||1)*5:0),y,p.face||1,false,false,false);",
+       "drawPlayerUnicorn(p,p.face||1,false,false,x,y);"
+     );
      // Only the artwork moves; player positions and attack hitboxes stay intact.
      code = code.replace(
        /drawUnicorn\(\s*(player|remote|p)\.x\s*,\s*\1\.y\s*,\s*([^,]+?)\s*,\s*false\s*,/g,
@@ -6573,9 +6593,10 @@ code = window.__uvzuInstallDowntown(code);
      );
      code = code.replace(
        "  function drawUnicorn(",
-       `  function drawPlayerUnicorn(p, face, ray, giant) {
-    const shift = p.headTimer > 0 ? face * 5 : 0;
-    drawUnicorn(p.x + shift, p.y, face, false, ray, giant);
+       `  function drawPlayerUnicorn(p, face, ray, giant, x=p.x, y=p.y) {
+    const dip = Math.min(1, Math.max(0, (p.headTimer || 0) / .055));
+    const forward = Math.min(1, Math.max(0, (.16 - (p.headTimer || 0)) / .07));
+    drawUnicorn(x + face * 15 * forward * dip, y, face, false, ray, giant, dip);
   }
 
   function drawUnicorn(`
