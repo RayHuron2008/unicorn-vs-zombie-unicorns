@@ -48,14 +48,14 @@
  const pilotY=()=>g.y-76*Math.sin(Math.PI*g.hop/(g.phase==='core'?1.22:.95));
  const jump=()=>!!(input.a||keys[' ']), attack=()=>input.b||keys.enter;
  const clamp=v=>cap(v,0,1), mix=(a,b,t)=>a+(b-a)*clamp(t);
- const scenes={intro:4,rocket:11,reveal:7,mutate:5,collapse:4,evacuate:4,returning:5};
+ const scenes={intro:4,rocket:11,reveal:7,mutate:5,collapse:4,evacuate:5,returning:8};
  const next={intro:'fight',rocket:'moon',reveal:'suit',mutate:'beast',collapse:'core',evacuate:'escape',returning:'home'};
  function begin(p){
    phase(p);g.held=jump();g.cycle=0;g.round=0;g.target=null;g.flash=0;g.hop=g.dash=g.cd=0;g.face=1;
    if(p==='rocket'){g.from=[g.x,g.y];return;}
    g.x=115;g.y=430;g.inv=0;g.slow=0;
    if(['suit','beast','core','escape'].includes(p))g.hp=3;
-   if(p==='escape'){g.time=35;g.freed=0;g.scroll=0;}
+   if(p==='escape'){g.released=tubes.length;g.time=35;g.freed=0;g.scroll=0;}
    if(p==='home'){music();g.fanfare=true;}
  }
  const nodes=[[245,396],[486,468],[714,392]], pods=[[430,390],[940,472],[1490,400]];
@@ -129,7 +129,7 @@
      if(pod&&g.dash&&near(...pod,71,55)&&ground){g.freed++;g.flash=.3;}
      for(const x of [654,1190,1740])if(near(x,430,34,150)&&ground)hurt();
      if(g.phase!==p)return;
-     if(g.x>=1970){begin('returning');return;}
+     if(g.x>=1970&&rescued()===total){begin('returning');return;}
      if((g.time-=dt)<=0){g.hp=1;g.inv=0;hurt();}
    }
  }
@@ -308,6 +308,23 @@
    }
    banner(t<2?'THE CAPTURED UNICORNS WERE HEADED HERE!':t<5.4?'“YOU HAVE NO IDEA WHAT YOU’VE INTERRUPTED!”':t<8?'QUICK! SNEAK ABOARD!':'NEXT STOP: THE MOON','A: SKIP');
  }
+ const tubes=[90,190,735,838],total=tubes.length+pods.length;
+ const rescued=()=>g.released+g.freed;
+ function labRescue(){
+   tubes.forEach((x,i)=>{
+     const elapsed=g.phase==='evacuate'?g.age-1.2-i*.22:10;
+     if(elapsed<0){tank(x,332,.91,x>700);return;}
+     // Keep the open casings visible in the room as the rescue party leaves.
+     const lift=clamp(elapsed/.45);
+     steel(x-46,313,92,22);steel(x-46,188-34*lift,92,19);
+     for(const d of [-1,1])rect(x+d*39,202-34*lift,4,111+34*lift,'#88e6ee88');
+     if(g.phase!=='evacuate')return;
+     if(elapsed<.65)spark(x,269,60,'#75ffe6');
+     const u=clamp(elapsed/.85),v=clamp((elapsed-.85)/1.55);
+     const y=mix(281,403+i%2*43,u)-38*Math.sin(Math.PI*u);
+     mini(mix(x,343+i*79,v),y-7*Math.abs(Math.sin(g.t*9+i)),.71,1);
+   });
+ }
  function tank(x,y,k,infected){
    at(x,y,k,()=>{
      const color=infected?'#8bea78':'#54deda';
@@ -328,7 +345,9 @@
    }
    steel(-3,-7,966,51);steel(-3,303,966,53);
    for(let i=0;i<10;i++){rect(i*100,29,68,6,tint);rect(i*100,316,67,6,tint);}
-   for(const x of [90,190,735,838])tank(x,332,.91,x>700);
+   if(g.phase==='escape')at(-g.scroll,0,1,labRescue);
+   else if(g.phase==='evacuate')labRescue();
+   else for(const x of tubes)tank(x,332,.91,x>700);
    for(let i=0;i<4;i++){
      const y=351+i*48;rect(0,y,960,48,i%2?'#425171':'#384566');rect(0,y,960,2,'#7288a5');
      for(let j=-1;j<9;j++){const x=j*135-(g.scroll||0)%135;line('#252944',3,[x,y],[x-17,y+48]);rect(x+15,y+6,6,3,'#859cbd');}
@@ -419,8 +438,12 @@
    for(const x of [654,1190,1740]){beam(x,353,x,503);label('A',x,341,23);}
    pods.forEach(([x,y],i)=>{
      if(i>=g.freed){tank(x,y,.74,false);label('B',x,y-130,24);}
-     else mini(g.x-61-i*42,g.y+9+Math.sin(g.t*9+i)*6,.58,1);
    });
+   for(let i=0;i<rescued();i++){
+     const x=Math.max(185,g.x-60)-i%4*50;
+     const leap=[654,1190,1740].some(a=>Math.abs(x-a)<45);
+     mini(x,(g.x<260?365:cap(g.y-28,375,449))+Math.floor(i/4)*45-Math.abs(Math.sin(g.t*9+i))*7-(leap?50:0),.53,1);
+   }
    shuttle(2020,453,1.34,false);ctx.restore();
  }
  function battle(){
@@ -443,8 +466,8 @@
      tip=g.target?'LOCKED!  GET CLEAR!':'STAND ON GOLD TO AIM HIS LASER • THEN MOVE';
    }
    if(p==='escape'){
-     escapeArt();title='SELF-DESTRUCT   '+Math.ceil(g.time)+'s   •   RESCUED '+g.freed+'/3';
-     tip=g.freed<3?'B: BREAK THE CAPSULES   A: JUMP THE LASERS   →':'RUN TO THE SHUTTLE!  →';
+     escapeArt();title='SELF-DESTRUCT   '+Math.ceil(g.time)+'s   •   RESCUED '+rescued()+'/'+total;
+     tip=g.freed<pods.length?'B: BREAK THE CAPSULES   A: JUMP THE LASERS   →':'RUN TO THE SHUTTLE!  →';
    }
    if(!g.inv||Math.floor(g.t*12)%2){
      const x=g.x-(g.scroll||0);
@@ -477,7 +500,7 @@
    }else if(p==='evacuate'){
      if(t<2.4)monster(480,300,1.8*(1-t/2.4),-1);
      for(let i=0;i<8;i++){const x=480+140*Math.sin(i*7),y=236+110*Math.cos(i*3);glow(x,y,80,'#ff8329');spark(x,y,110);}
-     s='CORE DESTROYED! FREE THE OTHERS AND GET OUT!';
+     s=t<1.2?'CORE DESTROYED!':t<3?'THE TUBES ARE OPENING!':'FOUR ARE FREE! THREE MORE IN THE HALL!';
    }
    banner(s,'A: SKIP');
  }
@@ -500,7 +523,8 @@
      for(let i=0;i<4;i++)at(95+i*245,478+7*Math.sin(t*7+i),1,()=>{
        oval(-24,-21,16,24,'#a65332');oval(-21,-18,11,16,'#ffc281');oval(0,-13,16,13,'#b86638');oval(12,-29,12,11,'#cf7e44');oval(10,-39,4,7,'#904727');oval(17,-31,2,3,'#251f38');
      });
-     banner('HOME AGAIN');
+     for(let i=0;i<rescued();i++)mini(118+i*120,435-10*Math.abs(Math.sin(t*5+i)),.69,1);
+     banner('ALL SEVEN HOME SAFE!');
    }else{
      mini(mix(-60,247,(t-9)/2),435,1,1);
      if(t<13)banner('“HELLO? IS ANYONE STILL ALIVE?”');
@@ -523,9 +547,15 @@
    if(sky()){vista(true);station();if(g.phase!=='rocket')flightArt();}
    else if(g.phase==='home')home();
    else if(g.phase==='returning'){
-     vista(false);const t=g.age;shuttle(625-t*74,458-t*83,1.34-t*.24,true);
-     for(let i=0;i<7;i++)spark(420+i*73,370+Math.sin(i)*52,130);
-     banner('EVERYONE ABOARD!   •   HEADING HOME');
+     vista(false);
+     const t=g.age,flight=Math.max(0,t-3.7);
+     shuttle(745-flight*95,455-flight*flight*32,1.35-flight*.27,flight>0);
+     for(let i=0;i<=rescued();i++){
+       const u=clamp((t-i*.34)/.98);
+       if(u<1)mini(mix(616-i*72,742,u),445-54*u-32*Math.sin(Math.PI*u),i===rescued()?1:.7,1);
+     }
+     if(flight>0)for(let i=0;i<7;i++)spark(360+i*73,370+Math.sin(i)*52,130);
+     banner(t<3.5?'ALL SEVEN RESCUED!   •   BOARD THE SHUTTLE':'EVERYONE ABOARD!   •   HEADING HOME');
    }else{
      lab();
      if(scenes[g.phase])cinema();else if(g.phase!=='lost')battle();
