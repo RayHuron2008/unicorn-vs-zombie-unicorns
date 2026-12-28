@@ -286,7 +286,7 @@
  function injection(t){
    // Left hand raises the syringe. Right sleeve rolls up to expose the arm.
    const lift=clamp((t-4.35)/1.2),reach=clamp((t-5.95)/.72),push=clamp((t-6.77)/.85);
-   at(603,427,3.55,()=>{
+   at(603,427,1,()=>{
      scientist(0,0,true);
      const arm=(x,y,a,b,w,col)=>{line('#23243d',w+1.5,[x,y],[a,b]);line(col,w,[x,y],[a,b]);};
      ctx.lineCap='round';
